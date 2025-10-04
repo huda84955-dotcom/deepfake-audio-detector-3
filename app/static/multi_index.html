@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepfake Audio Detector - Multi-Model</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .model-card {
+            transition: all 0.3s ease;
+        }
+        .model-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .progress-bar {
+            height: 0.5rem;
+            border-radius: 0.25rem;
+            transition: width 0.5s ease-in-out;
+        }
+        .progress-real {
+            background-color: #10B981; /* Green */
+        }
+        .progress-fake {
+            background-color: #EF4444; /* Red */
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col items-center justify-start p-4 pt-12">
+        <div class="w-full max-w-5xl">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-800 mb-2">Deepfake Audio Detector</h1>
+                <p class="text-gray-600">Upload an audio file to analyze it with multiple detection models</p>
+            </div>
+
+            <!-- File Upload Section -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+                <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:bg-gray-50 transition-colors mb-4">
+                    <input type="file" id="file-input" class="hidden" accept="audio/*">
+                    <div class="space-y-2">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-gray-500 text-lg">Click to upload or drag and drop</p>
+                        <p class="text-sm text-gray-400">WAV, MP3, OGG, or FLAC (max 10MB)</p>
+                    </div>
+                </div>
+                <audio id="audio-preview" class="w-full mt-4" controls style="display: none;"></audio>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="hidden">
+                <!-- Overall Result -->
+                <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4">Overall Detection Result</h2>
+                    <div id="overall-result" class="flex items-center justify-between p-4 rounded-lg">
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-medium text-gray-700">Analysis Complete</span>
+                                <span id="overall-confidence" class="font-bold text-lg">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div id="overall-progress" class="h-2.5 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div id="overall-verdict" class="ml-6 px-4 py-2 rounded-full text-white font-bold">
+                            <!-- Will be filled by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Individual Model Results -->
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Model Analysis</h2>
+                <div id="model-results" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Model cards will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const audioPreview = document.getElementById('audio-preview');
+        const resultsSection = document.getElementById('results-section');
+        const modelResults = document.getElementById('model-results');
+        const overallConfidence = document.getElementById('overall-confidence');
+        const overallProgress = document.getElementById('overall-progress');
+        const overallVerdict = document.getElementById('overall-verdict');
+        const overallResult = document.getElementById('overall-result');
+
+        // Handle drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            dropZone.classList.add('border-blue-500', 'bg-blue-50');
+        }
+
+        function unhighlight() {
+            dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+        }
+
+        // Handle dropped files
+        dropZone.addEventListener('drop', handleDrop, false);
+        fileInput.addEventListener('change', handleFiles);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles({ target: { files } });
+        }
+
+        function handleFiles(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            
+            // Check file type
+            const validTypes = ['audio/wav', 'audio/mp3', 'audio/ogg', 'audio/flac', 'audio/mpeg'];
+            if (!validTypes.some(type => file.type.includes(type.split('/')[1]))) {
+                alert('Please upload a valid audio file (WAV, MP3, OGG, or FLAC)');
+                return;
+            }
+            
+            // Check file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File size exceeds 10MB limit');
+                return;
+            }
+            
+            // Show audio preview
+            const audioURL = URL.createObjectURL(file);
+            audioPreview.src = audioURL;
+            audioPreview.style.display = 'block';
+            
+            // Show loading state
+            showLoading();
+            
+            // Upload file
+            uploadFile(file);
+        }
+
+        // Click on drop zone to open file dialog
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Show loading state
+        function showLoading() {
+            resultsSection.classList.remove('hidden');
+            modelResults.innerHTML = `
+                <div class="col-span-full flex flex-col items-center justify-center py-12">
+                    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
+                    <p class="text-gray-600">Analyzing audio file...</p>
+                </div>
+            `;
+            
+            // Reset overall result
+            overallConfidence.textContent = '0%';
+            overallProgress.style.width = '0%';
+            overallVerdict.textContent = '';
+            overallVerdict.className = 'ml-6 px-4 py-2 rounded-full text-white font-bold';
+            overallResult.className = 'flex items-center justify-between p-4 rounded-lg bg-gray-100';
+        }
+
+        // Upload file to server
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server responded with ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                console.error('Error:', error);
+                modelResults.innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <p class="text-red-500">Error analyzing audio: ${error.message}</p>
+                        <button onclick="window.location.reload()" class="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Display results from all models
+        function displayResults(data) {
+            const { predictions, overall_decision, overall_confidence } = data;
+            
+            // Update overall result
+            updateOverallResult(overall_decision, overall_confidence);
+            
+            // Clear loading state
+            modelResults.innerHTML = '';
+            
+            // Add a card for each model
+            Object.entries(predictions).forEach(([modelId, result]) => {
+                const card = createModelCard(modelId, result);
+                modelResults.appendChild(card);
+            });
+        }
+        
+        // Update the overall result display
+        function updateOverallResult(decision, confidence) {
+            const confidencePercent = Math.round(confidence);
+            const isFake = decision === 'FAKE';
+            
+            // Update confidence text and progress bar
+            overallConfidence.textContent = `${confidencePercent}%`;
+            overallProgress.style.width = `${confidencePercent}%`;
+            
+            // Update verdict text and styling
+            overallVerdict.textContent = isFake ? 'FAKE DETECTED' : 'REAL AUDIO';
+            
+            // Update colors based on decision
+            if (isFake) {
+                overallResult.className = 'flex items-center justify-between p-4 rounded-lg bg-red-50 border border-red-200';
+                overallVerdict.className = 'ml-6 px-4 py-2 rounded-full bg-red-500 text-white font-bold';
+                overallProgress.className = 'h-2.5 rounded-full bg-red-500';
+            } else {
+                overallResult.className = 'flex items-center justify-between p-4 rounded-lg bg-green-50 border border-green-200';
+                overallVerdict.className = 'ml-6 px-4 py-2 rounded-full bg-green-500 text-white font-bold';
+                overallProgress.className = 'h-2.5 rounded-full bg-green-500';
+            }
+        }
+        
+        // Create a card for a model's results
+        function createModelCard(modelId, result) {
+            const isFake = result.label === 'FAKE';
+            const score = Math.round(result.score * 100);
+            const confidenceColor = isFake ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800';
+            
+            const card = document.createElement('div');
+            card.className = 'model-card bg-white rounded-xl shadow-md p-6';
+            
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="font-bold text-lg text-gray-800">${result.model_name || modelId}</h3>
+                        <p class="text-sm text-gray-500">${result.model_type || 'Unknown model type'}</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-medium ${confidenceColor}">
+                        ${isFake ? 'Fake' : 'Real'}
+                    </span>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span>Confidence:</span>
+                        <span class="font-medium">${score}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="h-2 rounded-full ${isFake ? 'bg-red-500' : 'bg-green-500'}" 
+                             style="width: ${score}%;">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-sm text-gray-600">
+                    <p>${getModelDescription(result.model_type, result.model_name)}</p>
+                </div>
+                
+                ${result.error ? `
+                    <div class="mt-3 p-2 bg-yellow-50 text-yellow-700 text-sm rounded">
+                        <strong>Note:</strong> ${result.error}
+                    </div>
+                ` : ''}
+            `;
+            
+            return card;
+        }
+        
+        // Get model description based on model type
+        function getModelDescription(modelType, modelName) {
+            const descriptions = {
+                'wav2vec2': 'This model uses a transformer-based architecture to detect subtle artifacts in audio that may indicate manipulation.',
+                'mfcc_rf': 'This model analyzes Mel-frequency cepstral coefficients (MFCCs) with a random forest classifier to detect anomalies in the audio.'
+            };
+            
+            return descriptions[modelType] || 
+                   (modelName ? `Analysis by ${modelName}` : 'Audio analysis results');
+        }
+    </script>
+</body>
+</html>

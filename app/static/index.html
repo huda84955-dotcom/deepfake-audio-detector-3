@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepfake Audio Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-gray-100">
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-white rounded-xl shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Deepfake Audio Detector</h1>
+            
+            <div class="mb-8 text-center">
+                <!-- Dual Model Selection -->
+                <div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex flex-col items-start">
+                        <label for="model-left" class="text-sm font-medium text-gray-700 mb-1">Left Model</label>
+                        <select id="model-left" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="wav2vec2">Wav2Vec2 (Transformers)</option>
+                            <option value="rf">Random Forest (MFCC)</option>
+                            <option value="keras">Deep NN Model</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col items-start">
+                        <label for="model-right" class="text-sm font-medium text-gray-700 mb-1">Right Model</label>
+                        <select id="model-right" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="wav2vec2">Wav2Vec2 (Transformers)</option>
+                            <option value="rf" selected>Random Forest (MFCC)</option>
+                            <option value="keras">Deep NN Model</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:bg-gray-50 transition-colors">
+                    <input type="file" id="file-input" class="hidden" accept="audio/*">
+                    <div class="space-y-2">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-gray-500">Click to upload or drag and drop</p>
+                        <p class="text-sm text-gray-400">WAV, MP3, OGG, or FLAC (max 10MB)</p>
+                    </div>
+                </div>
+                <audio id="audio-preview" class="w-full mt-4" controls style="display: none;"></audio>
+            </div>
+
+            <div id="result" class="hidden p-6 rounded-lg mb-6 text-center">
+                <h2 class="text-2xl font-semibold mb-2">Analysis Result</h2>
+                <div id="result-content" class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">Prediction:</span>
+                        <span id="prediction" class="px-3 py-1 rounded-full font-semibold"></span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-4">
+                        <div id="confidence-bar" class="h-4 rounded-full" style="width: 0%;"></div>
+                    </div>
+                    <div class="flex justify-between text-sm text-gray-600">
+                        <span>0%</span>
+                        <span>Confidence: <span id="confidence">0</span>%</span>
+                        <span>100%</span>
+                    </div>
+                    <div class="mt-4 p-4 rounded-lg" id="risk-indicator">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-medium">Risk Level:</span>
+                            <span id="risk-level" class="font-semibold"></span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div id="risk-bar" class="h-2.5 rounded-full" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="error" class="hidden p-4 bg-red-100 border border-red-400 text-red-700 rounded mb-6"></div>
+            
+            <div class="text-center text-sm text-gray-500 mt-8">
+                <p>Powered by Transformers and FastAPI</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

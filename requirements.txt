@@ -1,0 +1,20 @@
+fastapi==0.110.0
+uvicorn==0.37.0
+python-multipart==0.0.9
+python-dotenv==1.0.1
+transformers==4.56.2
+torch==2.8.0
+torchaudio==2.8.0
+librosa==0.11.0
+numpy==2.2.6
+soundfile==0.13.1
+pydantic==2.7.1
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+ffmpeg-python
+scikit-learn
+# If you plan to use the Keras (.keras) model, install TensorFlow.
+# On Apple Silicon Macs, prefer:
+tensorflow-macos
+# Otherwise:
+tensorflow
