@@ -21,7 +21,7 @@ A web application that detects deepfake audio using the Hugging Face Transformer
 
 1. **Clone the repository** (or download and extract the ZIP file):
    ```bash
-   git clone https://github.com/yourusername/deepfake-audio-detector.git
+   git clone https://github.com/huda84955/deepfake-audio-detector.git
    cd deepfake-audio-detector
    ```
 
@@ -50,9 +50,6 @@ A web application that detects deepfake audio using the Hugging Face Transformer
 
 4. **Install Python dependencies**:
    ```bash
-   # Install PyTorch with CUDA support (recommended for GPU acceleration)
-   conda install pytorch torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia
-   
    # Install remaining requirements
    pip install -r requirements.txt
    ```
@@ -66,10 +63,6 @@ A web application that detects deepfake audio using the Hugging Face Transformer
 
 1. **Set up environment variables**:
    ```bash
-   # On macOS/Linux
-   echo 'export PATH="/opt/homebrew/bin:$PATH"' >> ~/.zshrc  # or ~/.bashrc
-   source ~/.zshrc  # or ~/.bashrc
-   
    # Copy the example environment file
    cp .env.example .env
    ```
@@ -88,7 +81,7 @@ A web application that detects deepfake audio using the Hugging Face Transformer
    cd deepfake-audio-detector
    
    # Activate the conda environment if not already activated
-   conda activate deepfake-audio
+   conda activate deepfake-audio3
    
    # Start the server
    cd app
