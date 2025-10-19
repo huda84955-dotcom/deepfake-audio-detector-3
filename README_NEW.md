@@ -38,7 +38,7 @@ A web application that detects deepfake audio using multiple machine learning mo
    conda create -n deepfake-audio3 python=3.10.18
    
    # Activate the environment
-   conda activate deepfake-audio3
+y]
    ```
 
 3. **Install FFmpeg**:
